@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><script>window.TADA={"toName":"最好的旅伴","message":"世界很大，以后有空，咱们一站一站慢慢逛完。不用赶时间，去哪都挺好。","fromName":"陪你出发的我","homeTitle":"新年快乐","homeTo":"亲爱的，","homeMessage":"新的一年也要天天开心哦！","homeFrom":"爱你的我"};window.TADA_TEXT={};window.TADA_LANG="zh-CN"</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>2027 · 带你环游世界</title>
+<!-- 字体：站酷快乐体 ZCOOL KuaiLe，SIL Open Font License 1.1，Copyright 2018 The ZCOOL KuaiLe Project Authors -->
+<style>
+@font-face{font-family:"Tada Hand";src:url(kuaile.woff2) format("woff2");font-display:swap}
+:root{--top:max(14px,env(safe-area-inset-top,0px));--low:max(3.4vh,env(safe-area-inset-bottom,0px))}
+.framed{--top:calc(100px + env(safe-area-inset-top,0px)*.5);--low:calc(146px + env(safe-area-inset-bottom,0px)*.5)}
+@media (max-height:520px){.framed{--top:58px;--low:72px}}
+@media (min-width:900px) and (min-height:521px){.framed{--top:16px;--low:84px}}
+html,body{margin:0;height:100%;overflow:hidden;background:#f4f1ea;color:#2a2830;-webkit-tap-highlight-color:transparent;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;font-family:"Tada Hand","PingFang SC","Microsoft YaHei",sans-serif}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;visibility:hidden}
+.ready #c{visibility:visible}
+.lay{position:fixed;left:0;right:0;text-align:center;pointer-events:none;transition:opacity .4s;opacity:0}
+.lay span{display:inline-block;background:#fffdf6;border-radius:46% 54% 52% 48%/58% 46% 54% 42%;box-shadow:0 0 0 2.5px #2a2830}
+#ask{bottom:max(17%,calc(var(--low) + 22px));font-size:min(6.2vw,26px)}
+#ask span{padding:.45em 1.1em;animation:beat 1.3s ease-in-out infinite}
+@keyframes beat{50%{transform:scale(1.06) rotate(-1deg)}}
+.ready:not(.go) #ask{opacity:1}
+#hint{bottom:max(11%,calc(var(--low) + 14px));font-size:min(5.2vw,22px)}
+#hint span{padding:.38em 1em;border-radius:1.15em 1.3em 1.1em 1.35em/1.3em 1.05em 1.35em 1.1em}
+#hint.on{opacity:1}
+#hint.tag{left:var(--x);right:auto;top:var(--y);bottom:auto;transform:translate(-50%,-150%);white-space:nowrap}
+#judge{position:fixed;transform:translate(-50%,-50%);font-size:min(9.4vw,41px);line-height:1;white-space:nowrap;pointer-events:none;opacity:0;-webkit-text-stroke:.15em #2a2830;paint-order:stroke fill;color:#ffc91f}
+#judge.on{animation:jg .62s ease-out both}
+@keyframes jg{0%{opacity:0;transform:translate(-50%,-170%) scale(.86)}16%{opacity:1;transform:translate(-50%,-215%) scale(1.04)}70%{opacity:1;transform:translate(-50%,-232%) scale(1)}100%{opacity:0;transform:translate(-50%,-262%) scale(1)}}
+#wait{position:fixed;left:50%;top:50%;width:14px;height:14px;margin:-7px;border-radius:50%;background:#f0a21c;animation:w 1s ease-in-out infinite alternate}
+@keyframes w{to{transform:scale(2.1);opacity:.35}}
+.ready #wait{display:none}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;touch-action:manipulation}
+#snd{position:fixed;right:10px;top:var(--top);width:44px;height:44px;padding:9px;opacity:.8}
+#snd svg{width:26px;height:26px;fill:none;stroke:#2a2830;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 2px #fffdf6) drop-shadow(0 0 2px #fffdf6)}
+#snd .no{display:none}#snd.off .no{display:inline}#snd.off .yes{display:none}
+#over{position:fixed;left:0;right:0;bottom:calc(var(--low) + 2%);display:flex;justify-content:center;align-items:center;gap:14px;opacity:0;pointer-events:none;transition:opacity .45s;font-size:min(4.8vw,20px);z-index:10}
+.end #over{opacity:1}
+#score{padding:.42em .95em;background:#fffdf6;border-radius:52% 48% 44% 56%/48% 60% 40% 52%;box-shadow:0 0 0 2.5px #2a2830,0 4px 12px rgba(42,40,48,.22);white-space:nowrap}
+#score:empty{display:none}
+#score b{font-weight:400;font-size:1.42em;color:#e0401a;margin:0 .1em 0 .3em;vertical-align:-.04em}
+#again{padding:.5em 1.1em;border-radius:42% 58% 46% 54%/62% 48% 52% 38%;box-shadow:0 0 0 2.5px #2a2830,0 4px 12px rgba(42,40,48,.24);background:#ffcf48}
+.end #again{pointer-events:auto}
+@media (max-height:700px){#over{gap:8px;font-size:min(4vw,15px)}}
+@media (min-aspect-ratio:13/10) and (min-width:900px) and (min-height:521px){#over{left:calc(75vw + 17vh);right:auto;top:44%;bottom:auto;transform:translate(-50%,-50%);flex-direction:column;gap:18px;font-size:min(23px,2.7vh)}}
+#oops{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;font-size:18px;padding:30px;text-align:center}
+#oops[hidden]{display:none}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="wait"></div>
+<div class="lay" id="ask"><span>点一下，环游世界</span></div>
+<div class="lay" id="hint"><span></span></div>
+<button id="snd" type="button" aria-label="声音" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12.5 19V5L7.5 9.5z"/><path class="yes" d="M16 9c1.2 1.8 1.2 4.2 0 6M18.6 6.6c2.4 3.2 2.4 7.6 0 10.8"/><path class="no" d="M16.5 9.5l5 5M21.5 9.5l-5 5"/></svg></button>
+<div id="judge" aria-hidden="true"></div>
+<div id="over"><span id="score"></span><button id="again" type="button">再走一遍</button></div>
+<div id="oops" hidden>这台设备画不出来这个场景</div>
+<script id="song" type="text/plain" data-src="song.js"></script>
+<script id="lib" src="lib.js"></script>
+<script src="film.js"></script>
+</body>
+</html>
