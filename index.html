@@ -19,7 +19,8 @@ html,body{margin:0;height:100%;overflow:hidden;background:#f4f1ea;color:#2a2830;
 #ask{bottom:max(17%,calc(var(--low) + 22px));font-size:min(6.2vw,26px)}
 #ask span{padding:.45em 1.1em;animation:beat 1.3s ease-in-out infinite}
 @keyframes beat{50%{transform:scale(1.06) rotate(-1deg)}}
-.ready:not(.go) #ask{opacity:1}
+.ready:not(.go) #ask,.starting #ask{opacity:1}
+.starting #ask span{animation:beat 1s ease-in-out infinite;opacity:.92}
 #hint{bottom:max(11%,calc(var(--low) + 14px));font-size:min(5.2vw,22px)}
 #hint span{padding:.38em 1em;border-radius:1.15em 1.3em 1.1em 1.35em/1.3em 1.05em 1.35em 1.1em}
 #hint.on{opacity:1}

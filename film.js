@@ -608,7 +608,7 @@ function judge (h, kind) { // 圈上给一个看得见的结果。只有踩准�
    原曲一直是原曲。每一下重拍的低音由手来敲：点中了，原曲的低音放出来，再垫一声很轻的低频；漏掉了，那一下就是空的，不另外出声。 */
 let A = null, soundOn = true, T0a = 0
 async function bytes (el) { // 音乐写成文字放在 song.js 里：双击打开网页时浏览器不准取别的文件，但准许引脚本
-  if (el.dataset.src) await new Promise((yes, no) => { const s = document.createElement('script'); s.src = el.dataset.src; s.onload = yes; s.onerror = () => no(new Error('song did not load')); document.head.append(s) }); const s = atob(el.textContent.trim()), b = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i); el.textContent = ''; return b.buffer }
+  if (el.dataset.src) await new Promise((yes, no) => { const s = document.createElement('script'), timer = setTimeout(() => no(new Error('song load timeout')), 12000); s.src = el.dataset.src; s.onload = () => { clearTimeout(timer); yes() }; s.onerror = () => { clearTimeout(timer); no(new Error('song did not load')) }; document.head.append(s) }); const s = atob(el.textContent.trim()), b = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i); el.textContent = ''; return b.buffer }
 const ROOTS = { A: 55, B: 61.74, E: 41.2, C: 69.3 }, rootOf = step => { const b = floor(step / 16) % 4, late = step % 16 >= 10; return ROOTS[['A', 'E', 'A', 'E'][b]] && (late ? ['B', 'C', 'B', 'E'][b] : ['A', 'E', 'A', 'E'][b]) } // 这一拍原曲是什么和弦，鼓就定在那个音上
 function lowOf (X, f0) { // 点中：一声很低、很软的闷响，跟着这一拍的和弦走。没有脆头，没有噪声
   const sr = X.sampleRate, n = sr * .62 | 0, w = X.createBuffer(1, n, sr), o = w.getChannelData(0), F0 = f0 < 50 ? f0 * 2 : f0; let ph = 0, pk = 0
@@ -621,7 +621,7 @@ async function band () { // 先解码好，真正出声要等第一下点击
   try {
     const X = new K({ latencyHint: 'interactive' }), out = X.createGain(), bus = X.createDynamicsCompressor(), low = X.createBiquadFilter(), song = X.createGain(), fx = X.createGain(); bus.threshold.value = -6; bus.knee.value = 4; bus.ratio.value = 12; bus.attack.value = .002; bus.release.value = .13; low.type = 'lowshelf'; low.frequency.value = 190; low.gain.value = 0; song.gain.value = .92; low.connect(song); song.connect(bus); fx.connect(bus); bus.connect(out); out.connect(X.destination); A = { X, out, bus, low, fx, song: null, src: null, bed: null, tune: song }
     const b = await bytes($('song')), s = await new Promise((yes, no) => { const p = X.decodeAudioData(b, yes, no); if (p && p.then) p.then(yes, no) }), d = s.getChannelData(0); let i = 0; while (i < d.length && abs(d[i]) < .01) i++
-    A.drop = i / s.sampleRate - LEAD; A.song = s; A.kit = {}; for (const k in ROOTS) { await nap(0); A.kit[k] = lowOf(X, ROOTS[k]) } for (const h of HITS) h.cut = false // 第一声响到第一个重拍，正好是开场那一段
+    A.drop = i / s.sampleRate - LEAD; A.song = s; A.kit = {}; for (const k in ROOTS) { await nap(0); A.kit[k] = lowOf(X, ROOTS[k]) } for (const h of HITS) h.cut = false; if (phase === 'play' && !singing) join() // 慢网先出发后音乐下好自动无缝接上
   } catch (e) { if (A) A.bad = true; console.error(e.message || e) }
 }
 const lag = () => A ? clamp(A.X.outputLatency || A.X.baseLatency || 0, 0, .3) + .006 : 0 // 最后那 6 毫秒是压缩器自己的延迟
@@ -655,9 +655,9 @@ function tick () {
   if (singing && A.X.state === 'running' && now < END + .5) { const a = A.X.currentTime - lag() - T0a, e = a - (p - zero); if (abs(e) > .12) zero = p - a; else zero -= e * .05 } // 声音的钟一格一格跳，慢慢靠过去就不抖
   now = p - zero
 }
-async function go () { // 第一下：声音和画面一起开始。手指抬起来的那一刻浏览器才准出声
-  if (phase !== 'wait') return; phase = 'start'; document.body.classList.add('go'); singing = false; const wake = A ? Promise.race([A.X.resume(), new Promise(r => setTimeout(r, 900))]).catch(() => {}) : 0
-  await wake; await loaded; if (A && A.X.state === 'running') singing = sing(LEAD); zero = perf() - LEAD + (singing ? .06 + lag() : 0); now = LEAD; phase = 'play'; drawn = 1; volume()
+async function go () { // 第一下：先给加载反馈，最多等一小会儿，绝不让弱网卡死在开场画面
+  if (phase !== 'wait') return; phase = 'start'; singing = false; const askEl = $('ask').firstChild, origText = askEl.textContent; document.body.classList.add('starting'); askEl.textContent = '正在准备出发…'; try { const wake = A ? limit(A.X.resume().catch(() => {}), 900) : 0; await wake; if (readyAssets) await limit(readyAssets, 3500); if (soundTask) await limit(soundTask, 2800); if (A && A.song && A.X.state === 'running') singing = sing(LEAD) } catch (e) { console.error(e.message || e) } document.body.classList.remove('starting'); document.body.classList.add('go'); askEl.textContent = origText; zero = perf() - LEAD + (singing ? .06 + lag() : 0); now = LEAD; phase = 'play'; drawn = 1; volume()
+  // ready/play state transitioned above
 }
 function join () { if (!A || singing || phase !== 'play' || now > END - 1) return; A.X.resume().then(() => { if (singing || phase !== 'play') return; if (sing(now + .06 + lag())) { singing = true; volume() } }).catch(() => {}) } // 一开始没出来的声音，后来放行了就从半路接上
 function again () { hush(); HITS.forEach(h => { h.t = h.up = null; h.full = 0; h.you = false; h.best = false; h.cut = false }); splats = []; marks = []; lateBy = []; tapped = 0; frames = spent = 0; now = LEAD - .01; flash = 0; shown = 0; if (B) wash(); FILM.forEach(S => S.reset && S.reset()); document.body.className = 'ready'; phase = 'wait' }
@@ -710,13 +710,13 @@ addEventListener('pagehide', e => { if (e.persisted) return; try { crew.w && cre
 for (const k of ['touchmove', 'gesturestart']) document.addEventListener(k, e => { if (!(e.target.closest && e.target.closest('button'))) e.preventDefault() }, { passive: false })
 
 /* ==================== 开场 ==================== */
-const nap = (ms = 0) => new Promise(r => setTimeout(r, ms)), tell = s => { try { if (window.parent !== window) window.parent.postMessage({ tada: s }, '*') } catch (e) {} }
+let readyAssets = null, soundTask = null; const limit = (p, ms) => Promise.race([Promise.resolve(p).catch(() => {}), nap(ms)]); const nap = (ms = 0) => new Promise(r => setTimeout(r, ms)), tell = s => { try { if (window.parent !== window) window.parent.postMessage({ tada: s }, '*') } catch (e) {} }
 async function open () {
   const T_ = [performance.now()], mark = n => T_.push(n, Math.round(performance.now() - T_[0])), look = () => gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4))
-  hire(); ask(0); ask(1); await nap(); tools(); mark('tools'); resize(); B = dabBox(); const sound = band(); while (!STOPS[0].sc.ready) { haul(40); await nap(4); if (crew.w && !crew.heard && performance.now() - T_[0] > 9000) alone() } mark('harbour'); again(); drawn = 0; render(); look(); mark('first'); tell('ready')
-  document.body.classList.add('ready'); requestAnimationFrame(frame); loaded = (async () => { // 渔港已经能看了，趁等着点的工夫把后面的搭好，每一种换景悄悄先画一遍
-    while (!STOPS[1].sc.ready) await nap(8); mark('bund'); await sound; mark('song'); await document.fonts.load('40px "Tada Hand"', toName + message + fromName + homeTitle + homeTo + homeMessage + homeFrom).catch(() => {}); inkDecals(); await nap(20); if (typeof FUJI !== 'undefined') skyLetter(); await nap(30); if (typeof HOME !== 'undefined') homeWords(); mark('words'); await stock(); mark('stock'); if (window.__log) console.log('opening ' + T_.slice(1).join(' ')); for (let k = 2; k < min(5, STOPS.length); k++) ask(k)
-  })(); loaded.catch(e => { console.error(e.message || e); $('oops').hidden = false })
+  hire(); ask(0); ask(1); await nap(); tools(); mark('tools'); resize(); B = dabBox(); soundTask = band(); while (!STOPS[0].sc.ready) { haul(40); await nap(4); if (crew.w && !crew.heard && performance.now() - T_[0] > 9000) alone() } mark('harbour'); again(); drawn = 0; render(); look(); mark('first'); tell('ready')
+  document.body.classList.add('ready'); requestAnimationFrame(frame); readyAssets = (async () => { const t1 = performance.now(); while (!STOPS[1].sc.ready && performance.now() - t1 < 5000) { haul(14); await nap(8) } mark('bund'); await limit(document.fonts.load('40px "Tada Hand"', toName + message + fromName + homeTitle + homeTo + homeMessage + homeFrom), 2200); inkDecals(); await nap(16); if (typeof FUJI !== 'undefined') skyLetter(); await nap(16); if (typeof HOME !== 'undefined') homeWords(); mark('words'); document.fonts.ready.then(() => { SKYTEXT.key = ''; HOMETEXT.key = ''; if (typeof FUJI !== 'undefined') skyLetter(); if (typeof HOME !== 'undefined') homeWords() }).catch(() => {}) })(); loaded = (async () => {
+    await readyAssets; await limit(soundTask, 15000); mark('song'); await stock(); mark('stock'); if (window.__log) console.log('opening ' + T_.slice(1).join(' ')); for (let k = 2; k < min(5, STOPS.length); k++) ask(k)
+  })(); loaded.catch(e => { console.error(e.message || e) })
 }
 cv.addEventListener('webglcontextlost', e => e.preventDefault()); cv.addEventListener('webglcontextrestored', () => location.reload())
 if (window.parent !== window) document.documentElement.classList.add('framed')
